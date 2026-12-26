@@ -31,6 +31,9 @@ jobs:
           cp -R branding /tmp/fork-custom/branding
           cp -R scripts /tmp/fork-custom/scripts
 
+      - name: Check Android toolchain configuration
+        run: PYTHONDONTWRITEBYTECODE=1 python3 scripts/test-configure-android-ndk.py
+
       - name: Resolve latest upstream commit
         id: upstream
         run: |
@@ -67,8 +70,9 @@ jobs:
           git checkout --detach FETCH_HEAD
           git submodule sync --recursive
           git submodule update --init --recursive
-          cp -R /tmp/fork-custom/branding ./branding
-          cp -R /tmp/fork-custom/scripts ./scripts
+          mkdir -p branding scripts
+          cp -R /tmp/fork-custom/branding/. ./branding/
+          cp -R /tmp/fork-custom/scripts/. ./scripts/
 
       - name: Setup Android SDK
         if: steps.release_check.outputs.skip != 'true'
@@ -85,9 +89,7 @@ jobs:
             --channel=0 \
             --install "ndk;28.2.13676358"
           echo "NDK_HOME=$ANDROID_HOME/ndk/28.2.13676358" >> "$GITHUB_ENV"
-          sed -i '10i\
-          \
-              ndkVersion = "28.2.13676358"' V2rayNG/app/build.gradle.kts
+          python3 scripts/configure-android-ndk.py V2rayNG/app/build.gradle.kts "28.2.13676358"
 
       - name: Restore cached libhevtun
         if: steps.release_check.outputs.skip != 'true'
